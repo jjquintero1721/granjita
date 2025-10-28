@@ -485,3 +485,73 @@ class PatternDemoViewSet(viewsets.ViewSet):
         }
 
         return Response(response)
+
+    @action(detail=False, methods=['post'])
+    def register_all_dispensers(self, request):
+        """Registrar dispensadores en todos los corrales existentes"""
+        from apps.animals.patterns.creational.singleton import AlimentadorGlobal
+
+        alimentador = AlimentadorGlobal()
+        corrales = Corral.objects.all()
+
+        if corrales.count() == 0:
+            return Response({
+                'success': False,
+                'message': 'No hay corrales en el sistema'
+            }, status=status.HTTP_404_NOT_FOUND)
+
+        registered = []
+        for corral in corrales:
+            result = alimentador.registrar_dispensador(
+                corral.id,
+                {
+                    'modelo': 'AutoFeeder3000',
+                    'capacidad': 500,
+                    'estado': 'activo'
+                }
+            )
+            registered.append({
+                'corral_id': corral.id,
+                'corral_name': corral.name,
+                'result': result
+            })
+
+        return Response({
+            'success': True,
+            'pattern_used': 'Singleton Pattern',
+            'total_registrados': len(registered),
+            'corrales': registered,
+            'estado_sistema': alimentador.obtener_estado()
+        })
+
+    @action(detail=True, methods=['post'])
+    def register_dispenser(self, request, pk=None):
+        """Registrar dispensador en un corral específico"""
+        corral = self.get_object()
+
+        from apps.animals.patterns.creational.singleton import AlimentadorGlobal
+
+        alimentador = AlimentadorGlobal()
+        result = alimentador.registrar_dispensador(
+            corral.id,
+            {
+                'modelo': request.data.get('modelo', 'AutoFeeder3000'),
+                'capacidad': request.data.get('capacidad', 500),
+                'estado': 'activo'
+            }
+        )
+
+        return Response({
+            'success': True,
+            'pattern_used': 'Singleton Pattern',
+            'message': result,
+            'corral': {
+                'id': corral.id,
+                'name': corral.name
+            },
+            'dispensador': {
+                'modelo': request.data.get('modelo', 'AutoFeeder3000'),
+                'capacidad': request.data.get('capacidad', 500)
+            },
+            'dispensadores_totales': len(alimentador.dispensadores)
+        })
