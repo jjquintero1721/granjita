@@ -30,8 +30,19 @@ class AlimentadorGlobal:
         from apps.animals.models import Corral
         from django.utils import timezone
 
+        # ========== AUTO-REGISTRO SI NO EXISTE ==========
         if corral_id not in self.dispensadores:
-            return {"success": False, "message": f"No hay dispensador en corral {corral_id}"}
+            # Auto-registrar dispensador
+            self.registrar_dispensador(
+                corral_id,
+                {
+                    'modelo': 'AutoFeeder3000',
+                    'capacidad': 500,
+                    'estado': 'activo'
+                }
+            )
+            print(f"✓ Dispensador auto-registrado para corral {corral_id}")
+        # ================================================
 
         try:
             corral = Corral.objects.get(id=corral_id)
